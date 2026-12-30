@@ -1,72 +1,133 @@
 # Attendify
 
-QR code attendance for an office. The PC app (admin) shows a QR code that changes every 30 seconds.
-Employees scan it to check in, and scan again to check out.
+### Smarter Attendance. Simpler Workdays.
 
-**Built with:** React, Vite, Electron, Firebase Authentication, Cloud Firestore.
+Attendify is a QR-based employee attendance management system designed to make office attendance simple, fast and convenient.
 
-## Setup (about 15 minutes, free Firebase plan)
+No manual attendance registers. No complicated check-in process. Just scan the office QR code and you're done.
 
-### 1. Install
-Install Node.js LTS (22.12 or newer) from https://nodejs.org. Unzip this folder, open a terminal in it and run:
+The administrator displays a dynamically refreshing QR code at the office, and employees use their smartphones to scan it and record their daily attendance.
 
-    npm install
+---
 
-### 2. Create the Firebase project (https://console.firebase.google.com)
-1. **Add project** (any name; Analytics is not needed).
-2. **Authentication > Sign-in method**: enable **Email/Password**.
-3. **Firestore Database > Create database**: choose a nearby location (India: asia-south1) and **production mode**.
-4. **Project settings > Your apps > Web (`</>`)**: register an app and copy the values into `src/firebaseConfig.js`.
+## What is Attendify?
 
-### 3. Publish the security rules and the phone page
-Replace YOUR_PROJECT_ID with your project id:
+Attendify provides a simple way for offices to manage employee attendance digitally.
 
-    npx firebase login
-    npm run deploy -- --project YOUR_PROJECT_ID
+It consists of two main experiences:
 
-This prints a link such as `https://YOUR_PROJECT_ID.web.app`. Employees open it on their phones.
-**The app will not work until the rules are published.** Run this again after changing the code or rules.
+- **Admin Dashboard:** For administrators to manage employees, monitor attendance, configure office settings and generate reports.
+- **Employee Portal:** For employees to check in, check out and access the attendance system using their smartphones.
 
-### 4. Run the PC app
+All attendance records are stored in the cloud.
 
-    npm start
+---
 
-To make an installer (on Windows this creates a Setup `.exe` in the `release` folder):
+## Features
 
-    npm run dist
+### 📱 Quick QR Attendance
+- Scan the office QR code using your smartphone.
+- Record check-in and check-out digitally.
+- QR codes automatically refresh every 30 seconds.
+- No manual attendance entry required for normal check-ins.
 
-### 5. Make yourself the admin (once)
-1. In the app, choose **Create an account** and register.
-2. In the Firebase console open **Firestore Database > users >** your document.
-3. Change `role` to `admin` (string) and `active` to `true` (boolean).
+### 👨‍💼 Employee Management
+- View registered employees.
+- Approve new employee accounts.
+- Activate or deactivate employee access.
+- Manage employee information.
 
-The app switches to the admin screens by itself.
+### 📊 Attendance Tracking
+- Monitor daily employee attendance.
+- View check-in and check-out records.
+- Track attendance across different dates.
+- Correct attendance records when necessary.
+- Manage employee leave.
 
-## Daily use
-- **Admin:** set office hours in **Settings**, approve new people in **Employees**, leave **QR code** open at the entrance.
-- **Employee:** open the web link on a phone, sign in, tap **Scan office QR code**.
-- **Corrections and leave:** **Attendance** tab > pick a date > **Edit**.
-- **Reports:** choose a date range; **Export CSV** opens in Excel.
+### 📈 Reports & Analytics
+- Generate attendance reports.
+- Select custom date ranges.
+- Export attendance records to CSV.
+- Open exported reports in spreadsheet applications.
 
-## Tests
+### ⚙️ Office Settings
+- Configure office start times.
+- Set grace periods for late arrivals.
+- Configure working days.
+- Manage office attendance settings.
 
-    npm test              # attendance calculations
-    npm run test:rules    # security rules; needs Java 21 or newer
+### ☁️ Cloud-Based System
+- Cloud-stored attendance records.
+- Email and password authentication.
+- Access the employee portal from mobile devices.
+- Desktop application for office administrators.
 
-## How it works
-| Data | Contents |
-|---|---|
-| `users/{uid}` | name, email, role, active |
-| `settings/office` | start time, grace period, working days |
-| `qrTokens/{random id}` | date, late cut-off, creation time |
-| `attendance/{uid_date}` | status, check-in, check-out, source |
+---
 
-- `firestore.rules` enforces everything. Check-in times and the 60 second code expiry use Firebase server time, so changing a phone's clock does not help.
-- One record per person per day, because the record id is `uid_date`.
-- `src/api.js` holds all Firebase calls; `src/lib/attendance.js` holds the report calculations.
+## How It Works
 
-## Limitations
-- Someone could photograph the code and send it to a colleague who uses it within 60 seconds. Preventing that needs a location or office Wi-Fi check.
-- The PC showing the code is signed in as admin, so keep it where staff cannot use its mouse and keyboard.
-- There is no holiday calendar: a holiday on a working day counts as absent unless you mark it as leave.
-- Times are shown in the device's time zone; this assumes one office.
+**1. Administrator displays the QR code**
+
+The office administrator opens Attendify on the office computer and displays the attendance QR code.
+
+**2. Employee scans the QR code**
+
+Employees open the Attendify employee portal on their smartphones and scan the QR code displayed at the office.
+
+**3. Attendance is recorded**
+
+The system validates the QR code and records the employee's attendance.
+
+**4. Scan again to check out**
+
+Employees scan the office QR code again when leaving to record their check-out.
+
+**5. Administrator monitors attendance**
+
+Administrators can review attendance records, manage employees and generate reports from the dashboard.
+
+---
+
+## Application Access
+
+| Application | Intended Users | Platform |
+|---|---|---|
+| Admin Dashboard | Administrators | Windows Desktop |
+| Employee Portal | Employees | Mobile Web Browser |
+
+Employees do not need to install the desktop application. They can access the employee portal using the link provided by their office administrator.
+
+---
+
+## Screenshots
+
+*Application screenshots coming soon.*
+
+---
+
+## Important Information
+
+- Employees must have an approved and active account.
+- Employees need camera permission to scan the office QR code.
+- The office QR code must be available when checking in or checking out.
+- A QR code could potentially be shared with another person while it is valid. The current system does not guarantee physical presence at the office.
+- Attendance times use the device's local time zone.
+- Administrators should keep their signed-in office computer secure.
+
+---
+
+## Technology
+
+Built using React, Vite, Electron and Firebase.
+
+---
+
+## Project
+
+**Attendify** is designed to make employee attendance management more convenient, organized and accessible.
+
+**Less paperwork. Faster attendance. Better management.**
+
+---
+
+*Attendify — Smarter Attendance. Simpler Workdays.*
