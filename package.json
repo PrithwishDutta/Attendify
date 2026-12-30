@@ -1,0 +1,54 @@
+{
+  "name": "attendify",
+  "productName": "Attendify",
+  "version": "1.0.0",
+  "description": "QR code based office attendance tracking with Firebase",
+  "author": "Attendify",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "dist": "vite build && electron-builder",
+    "test": "node --test tests/logic.test.js",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-attendify \"node --test tests/rules.test.js\"",
+    "deploy": "vite build && firebase deploy"
+  },
+  "build": {
+    "appId": "com.attendify.app",
+    "files": [
+      "dist/**",
+      "electron/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Attendify uses the camera to scan the attendance QR code."
+      }
+    },
+    "linux": {
+      "target": "AppImage"
+    }
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^16.0.1",
+    "qr-scanner": "^1.4.2",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.6"
+  }
+}

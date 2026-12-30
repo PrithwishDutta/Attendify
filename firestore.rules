@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isActive() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().active == true;
+    }
+    function isAdmin() { return isActive() && me().role == 'admin'; }
+    function token(id) { return get(/databases/$(database)/documents/qrTokens/$(id)).data; }
+    // A QR code works for 60 seconds, measured entirely with server time.
+    function fresh(t) { return request.time < t.createdAt + duration.value(60, 's'); }
+
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      // People can only register as an unapproved employee.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'active', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'email', 'role', 'active', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'employee'
+        && request.resource.data.active == false
+        && request.resource.data.createdAt == request.time;
+      // Admins approve and promote others, never themselves (avoids locking yourself out).
+      allow update: if isAdmin() && request.auth.uid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'active'])
+        && request.resource.data.role in ['employee', 'admin']
+        && request.resource.data.active is bool;
+    }
+
+    match /settings/office {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['startTime', 'graceMinutes', 'workDays'])
+        && request.resource.data.startTime is string
+        && request.resource.data.graceMinutes is int
+        && request.resource.data.workDays is list;
+    }
+
+    match /qrTokens/{id} {
+      // No listing: you must have seen the code on screen to know its id.
+      allow get: if isActive();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['date', 'lateAfter', 'createdAt'])
+        && request.resource.data.date is string
+        && request.resource.data.lateAfter is timestamp
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /attendance/{recordId} {
+      // Record ids are uid_date, so there is at most one record per person per day.
+      allow get: if isActive() && (recordId.split('_')[0] == request.auth.uid || isAdmin());
+      allow list: if isActive() && (resource.data.uid == request.auth.uid || isAdmin());
+
+      // Check in by scanning.
+      allow create: if isActive()
+        && recordId == request.auth.uid + '_' + request.resource.data.date
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'date', 'status', 'source', 'token', 'checkIn', 'checkOut'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name == me().name
+        && request.resource.data.source == 'qr'
+        && request.resource.data.checkIn == request.time
+        && request.resource.data.checkOut == null
+        && fresh(token(request.resource.data.token))
+        && request.resource.data.date == token(request.resource.data.token).date
+        && request.resource.data.status ==
+             (request.time > token(request.resource.data.token).lateAfter ? 'late' : 'present');
+
+      // Check out by scanning again.
+      allow update: if isActive()
+        && resource.data.uid == request.auth.uid
+        && resource.data.checkIn != null && resource.data.checkOut == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOut', 'outToken'])
+        && request.resource.data.checkOut == request.time
+        && fresh(token(request.resource.data.outToken))
+        && resource.data.date == token(request.resource.data.outToken).date;
+
+      // Admins can correct anything.
+      allow create, update: if isAdmin()
+        && recordId == request.resource.data.uid + '_' + request.resource.data.date
+        && request.resource.data.status in ['present', 'late', 'leave', 'absent'];
+      allow delete: if isAdmin();
+    }
+  }
+}
